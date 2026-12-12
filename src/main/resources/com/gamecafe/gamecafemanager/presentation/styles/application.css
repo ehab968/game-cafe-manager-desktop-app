@@ -300,6 +300,11 @@
     -fx-text-fill: #172033;
 }
 
+.cashier-report-detail-label,
+.table-row-cell:filled:selected .cashier-report-detail-label {
+    -fx-text-fill: #172033;
+}
+
 .table-cell {
     -fx-alignment: center-left;
     -fx-padding: 0 9 0 9;
