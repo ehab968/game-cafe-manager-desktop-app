@@ -23,6 +23,8 @@ Made by Ehab Salah.
 - Admin and cashier roles, secure local password storage, and remembered login
 - Reports for completed sessions, revenue, popular stations/products, and
   average session duration
+- Admin-only cashier reports with automatic shift history and activity tracking
+- Configurable Cairo business-day cutoff for daily and date-range reports
 - Application settings for café name, currency, invoice footer, pricing, and
   receipt printing
 
@@ -88,12 +90,20 @@ writable for a normal Windows user and is preserved across application updates
 or reinstallations. Database migrations run automatically and do not recreate
 or reset existing customer data.
 
+Business days use the **Africa/Cairo** timezone and default to **04:00 AM**.
+The cutoff can be changed by an administrator in Settings. A change is scheduled
+for the next boundary under the active rule; earlier transactions keep their
+original business-day classification. Transactions recorded before this setting
+was introduced use the initial 04:00 AM rule consistently. Reports count session
+revenue at checkout and standalone product revenue at sale time. Cashier shifts
+continue until logout or application exit, even across a business-day boundary.
+
 For isolated development or verification runs, set the
 `GAME_CAFE_DATABASE_PATH` environment variable to an alternate database path.
 
 ## Windows release
 
-The current release version is **1.3.0**. Build a self-contained Windows app
+The current release version is **1.4.0**. Build a self-contained Windows app
 image and installer with:
 
 ```powershell
