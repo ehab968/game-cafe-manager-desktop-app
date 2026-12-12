@@ -3,6 +3,7 @@ package com.gamecafe.gamecafemanager.data.sqlite;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.ResultSet;
 
 /** Attribution is nullable because historical transactions have no known operator. */
 final class V16CashierShiftsMigration implements SQLiteMigration {
@@ -24,16 +25,43 @@ final class V16CashierShiftsMigration implements SQLiteMigration {
                     + "shift_id INTEGER REFERENCES cashier_shifts(id), event_time TEXT NOT NULL, "
                     + "operation TEXT NOT NULL, reference_id INTEGER, details TEXT NOT NULL)");
             sql.execute("CREATE INDEX cashier_activity_period ON cashier_activity(event_time, user_id, shift_id)");
-            sql.execute("ALTER TABLE sessions ADD COLUMN started_by_user_id INTEGER REFERENCES users(id)");
-            sql.execute("ALTER TABLE sessions ADD COLUMN started_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
-            sql.execute("ALTER TABLE sessions ADD COLUMN completed_by_user_id INTEGER REFERENCES users(id)");
-            sql.execute("ALTER TABLE sessions ADD COLUMN completed_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
-            sql.execute("ALTER TABLE session_products ADD COLUMN added_by_user_id INTEGER REFERENCES users(id)");
-            sql.execute("ALTER TABLE session_products ADD COLUMN added_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
-            sql.execute("ALTER TABLE product_sales ADD COLUMN sold_by_user_id INTEGER REFERENCES users(id)");
-            sql.execute("ALTER TABLE product_sales ADD COLUMN sold_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
-            sql.execute("CREATE INDEX sessions_cashier_checkout ON sessions(completed_by_user_id, end_time)");
-            sql.execute("CREATE INDEX product_sales_cashier ON product_sales(sold_by_user_id, sold_at)");
+            if (tableExists(connection, "sessions")) {
+                sql.execute("ALTER TABLE sessions ADD COLUMN started_by_user_id INTEGER REFERENCES users(id)");
+                sql.execute("ALTER TABLE sessions ADD COLUMN started_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
+                sql.execute("ALTER TABLE sessions ADD COLUMN completed_by_user_id INTEGER REFERENCES users(id)");
+                sql.execute("ALTER TABLE sessions ADD COLUMN completed_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
+                if (hasColumn(connection, "sessions", "end_time")) {
+                    sql.execute("CREATE INDEX sessions_cashier_checkout ON sessions(completed_by_user_id, end_time)");
+                }
+            }
+            if (tableExists(connection, "session_products")) {
+                sql.execute("ALTER TABLE session_products ADD COLUMN added_by_user_id INTEGER REFERENCES users(id)");
+                sql.execute("ALTER TABLE session_products ADD COLUMN added_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
+            }
+            if (tableExists(connection, "product_sales")) {
+                sql.execute("ALTER TABLE product_sales ADD COLUMN sold_by_user_id INTEGER REFERENCES users(id)");
+                sql.execute("ALTER TABLE product_sales ADD COLUMN sold_by_shift_id INTEGER REFERENCES cashier_shifts(id)");
+                sql.execute("CREATE INDEX product_sales_cashier ON product_sales(sold_by_user_id, sold_at)");
+            }
+        }
+    }
+
+    private boolean tableExists(Connection connection, String name) throws SQLException {
+        try (java.sql.PreparedStatement query = connection.prepareStatement(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")) {
+            query.setString(1, name);
+            try (ResultSet result = query.executeQuery()) { return result.next(); }
+        }
+    }
+
+    private boolean hasColumn(Connection connection, String table, String column)
+            throws SQLException {
+        try (Statement query = connection.createStatement();
+                ResultSet result = query.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (result.next()) {
+                if (column.equals(result.getString("name"))) { return true; }
+            }
+            return false;
         }
     }
 }

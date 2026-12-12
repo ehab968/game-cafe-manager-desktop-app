@@ -7,6 +7,7 @@ import com.gamecafe.gamecafemanager.domain.exception.DuplicateCheckoutException;
 import com.gamecafe.gamecafemanager.domain.exception.SessionNotActiveException;
 import com.gamecafe.gamecafemanager.domain.exception.SessionNotFoundException;
 import com.gamecafe.gamecafemanager.domain.model.Session;
+import com.gamecafe.gamecafemanager.domain.model.OperationActor;
 import com.gamecafe.gamecafemanager.domain.model.GamingDiscount;
 import com.gamecafe.gamecafemanager.domain.model.SessionMode;
 import com.gamecafe.gamecafemanager.domain.model.SessionStatus;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * SQLite implementation of the session repository. All time and price
@@ -40,6 +42,11 @@ public final class SQLiteSessionRepository implements SessionRepository {
                     + "products_total_minor, final_total_minor";
 
     private final Database database;
+    private Supplier<OperationActor> actorSupplier = () -> null;
+
+    public void setActorSupplier(Supplier<OperationActor> supplier) {
+        this.actorSupplier = Objects.requireNonNull(supplier, "supplier");
+    }
 
     public SQLiteSessionRepository(Database database) {
         this.database = Objects.requireNonNull(database, "database");
@@ -57,6 +64,7 @@ public final class SQLiteSessionRepository implements SessionRepository {
         try (Connection connection = database.openConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         sql, Statement.RETURN_GENERATED_KEYS)) {
+            connection.setAutoCommit(false);
             statement.setLong(1, session.getStationId());
             statement.setString(2, session.getStationNameSnapshot());
             statement.setString(3, session.getStationTypeSnapshot().name());
@@ -79,7 +87,16 @@ public final class SQLiteSessionRepository implements SessionRepository {
                 if (!keys.next()) {
                     throw new SQLException("Session insert did not return an id");
                 }
-                return copyWithId(session, keys.getLong(1));
+                long id = keys.getLong(1);
+                OperationActor actor = actorSupplier.get();
+                CashierActivityWriter.bind(connection, "sessions", "started_by_user_id",
+                        "started_by_shift_id", id, actor);
+                CashierActivityWriter.record(connection, actor, session.getStartTime(),
+                        "SESSION_STARTED", id, session.getStationNameSnapshot()
+                                + " · " + Objects.toString(session.getMode(), "Standard")
+                                + " · rate " + session.getHourlyRateSnapshot());
+                connection.commit();
+                return copyWithId(session, id);
             }
         } catch (SQLException exception) {
             if (isDuplicateActiveSession(exception)) {
@@ -118,6 +135,14 @@ public final class SQLiteSessionRepository implements SessionRepository {
                     completedSession.getId(),
                     productsTotalMinor,
                     finalTotalMinor);
+            OperationActor actor = actorSupplier.get();
+            CashierActivityWriter.bind(connection, "sessions", "completed_by_user_id",
+                    "completed_by_shift_id", completedSession.getId(), actor);
+            CashierActivityWriter.record(connection, actor, completedSession.getEndTime(),
+                    "CHECKOUT", completedSession.getId(),
+                    completedSession.getStationNameSnapshot() + " · discount "
+                            + completedSession.getGamingDiscount().getPercentage()
+                            + "% · collected " + fromMinorUnits(finalTotalMinor));
             return new Session(
                     completedSession.getId(),
                     completedSession.getStationId(),

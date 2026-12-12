@@ -6,6 +6,7 @@ import com.gamecafe.gamecafemanager.domain.exception.InsufficientStockException;
 import com.gamecafe.gamecafemanager.domain.exception.ProductDisabledException;
 import com.gamecafe.gamecafemanager.domain.exception.ProductNotFoundException;
 import com.gamecafe.gamecafemanager.domain.model.ProductSale;
+import com.gamecafe.gamecafemanager.domain.model.OperationActor;
 import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.repository.ProductSaleRepository;
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * SQLite product-sale repository. Stock reservation and historic sale snapshots
@@ -31,6 +33,11 @@ public final class SQLiteProductSaleRepository implements ProductSaleRepository 
                     + "line_total_minor, sold_at, price_option";
 
     private final Database database;
+    private Supplier<OperationActor> actorSupplier = () -> null;
+
+    public void setActorSupplier(Supplier<OperationActor> supplier) {
+        actorSupplier = Objects.requireNonNull(supplier, "supplier");
+    }
 
     public SQLiteProductSaleRepository(Database database) {
         this.database = Objects.requireNonNull(database, "database");
@@ -54,13 +61,21 @@ public final class SQLiteProductSaleRepository implements ProductSaleRepository 
             ProductSnapshot product = loadProductSnapshot(connection, productId, option);
             long lineTotalMinor = Math.multiplyExact(
                     product.unitPriceMinor, (long) quantity);
-            return insertSale(
+            ProductSale sale = insertSale(
                     connection,
                     productId,
                     product,
                     quantity,
                     lineTotalMinor,
                     soldAt, option);
+            OperationActor actor = actorSupplier.get();
+            CashierActivityWriter.bind(connection, "product_sales", "sold_by_user_id",
+                    "sold_by_shift_id", sale.getId(), actor);
+            CashierActivityWriter.record(connection, actor, soldAt,
+                    "PRODUCT_SALE", sale.getId(), product.name + " × " + quantity
+                            + " · " + option.name() + " · total "
+                            + BigDecimal.valueOf(lineTotalMinor, MONEY_SCALE));
+            return sale;
         });
     }
 

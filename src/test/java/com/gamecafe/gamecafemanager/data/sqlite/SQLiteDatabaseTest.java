@@ -54,7 +54,7 @@ class SQLiteDatabaseTest {
         assertTrue(tables.contains("users"));
         assertTrue(tables.contains("application_settings"));
         assertTrue(tables.contains("remembered_authentication"));
-        assertEquals(15, queryForInt("SELECT MAX(version) FROM schema_migrations"));
+        assertEquals(16, queryForInt("SELECT MAX(version) FROM schema_migrations"));
         assertEquals(1, queryForInt("SELECT COUNT(*) FROM pragma_table_info('products') "
                 + "WHERE name = 'price_2_minor'"));
         assertEquals(1, queryForInt(
@@ -97,7 +97,7 @@ class SQLiteDatabaseTest {
         database.initialize();
         database.initialize();
 
-        assertEquals(15, queryForInt("SELECT COUNT(*) FROM schema_migrations"));
+        assertEquals(16, queryForInt("SELECT COUNT(*) FROM schema_migrations"));
     }
 
     @Test

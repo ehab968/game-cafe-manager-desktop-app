@@ -7,6 +7,7 @@ import com.gamecafe.gamecafemanager.domain.exception.ProductDisabledException;
 import com.gamecafe.gamecafemanager.domain.exception.ProductNotFoundException;
 import com.gamecafe.gamecafemanager.domain.exception.SessionNotActiveException;
 import com.gamecafe.gamecafemanager.domain.model.SessionProduct;
+import com.gamecafe.gamecafemanager.domain.model.OperationActor;
 import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.repository.SessionProductRepository;
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * SQLite session-product repository. Stock, item snapshots, and session totals
@@ -31,6 +33,11 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
                     + "line_total_minor, price_option";
 
     private final Database database;
+    private Supplier<OperationActor> actorSupplier = () -> null;
+
+    public void setActorSupplier(Supplier<OperationActor> supplier) {
+        actorSupplier = Objects.requireNonNull(supplier, "supplier");
+    }
 
     public SQLiteSessionProductRepository(Database database) {
         this.database = Objects.requireNonNull(database, "database");
@@ -59,6 +66,13 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
                     connection, sessionId, productId, product, quantity, lineTotalMinor, option);
             updateSessionTotals(
                     connection, sessionId, productsTotalMinor, finalTotalMinor);
+            OperationActor actor = actorSupplier.get();
+            CashierActivityWriter.bind(connection, "session_products", "added_by_user_id",
+                    "added_by_shift_id", item.getId(), actor);
+            CashierActivityWriter.record(connection, actor, java.time.Instant.now(),
+                    "SESSION_PRODUCT", item.getId(), product.name + " × " + quantity
+                            + " · " + option.name() + " · session #" + sessionId
+                            + " · total " + BigDecimal.valueOf(lineTotalMinor, MONEY_SCALE));
             return item;
         });
     }

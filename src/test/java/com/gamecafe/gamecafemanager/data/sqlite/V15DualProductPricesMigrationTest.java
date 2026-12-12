@@ -31,7 +31,9 @@ class V15DualProductPricesMigrationTest {
             statement.execute("ALTER TABLE session_products DROP COLUMN price_option");
         }
 
-        database.initialize();
+        try (Connection connection = database.openConnection()) {
+            new V15DualProductPricesMigration().apply(connection);
+        }
 
         try (Connection connection = database.openConnection();
                 Statement statement = connection.createStatement();

@@ -14,6 +14,7 @@ import com.gamecafe.gamecafemanager.domain.usecase.product.UpdateProductStockUse
 import com.gamecafe.gamecafemanager.domain.usecase.product.UpdateProductUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.invoice.GenerateInvoiceUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.report.GetReportUseCase;
+import com.gamecafe.gamecafemanager.domain.usecase.report.GetCashierReportUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.settings.GetSettingsUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.settings.UpdateSettingsUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.auth.LogoutUseCase;
@@ -84,6 +85,7 @@ public class MainController {
     private final GenerateInvoiceUseCase generateInvoiceUseCase;
     private final ReceiptPrintingService receiptPrintingService;
     private final GetReportUseCase getReportUseCase;
+    private final GetCashierReportUseCase getCashierReportUseCase;
     private final GetSettingsUseCase getSettingsUseCase;
     private final UpdateSettingsUseCase updateSettingsUseCase;
     private final CreateUserUseCase createUserUseCase;
@@ -120,6 +122,7 @@ public class MainController {
     @FXML private Button productsNavigationButton;
     @FXML private Button usersNavigationButton;
     @FXML private Button reportsNavigationButton;
+    @FXML private Button cashierReportsNavigationButton;
     @FXML private Button settingsNavigationButton;
     @FXML private Button activeSessionsNavigationButton;
     @FXML private Button aboutNavigationButton;
@@ -135,6 +138,7 @@ public class MainController {
     private UsersController usersController;
     private Parent reportsView;
     private ReportsController reportsController;
+    private Parent cashierReportsView;
     private Parent settingsView;
     private SettingsController settingsController;
     private Parent activeSessionsView;
@@ -161,6 +165,7 @@ public class MainController {
             GenerateInvoiceUseCase generateInvoiceUseCase,
             ReceiptPrintingService receiptPrintingService,
             GetReportUseCase getReportUseCase,
+            GetCashierReportUseCase getCashierReportUseCase,
             GetSettingsUseCase getSettingsUseCase,
             UpdateSettingsUseCase updateSettingsUseCase,
             CreateUserUseCase createUserUseCase,
@@ -209,6 +214,8 @@ public class MainController {
         this.receiptPrintingService = Objects.requireNonNull(
                 receiptPrintingService, "receiptPrintingService");
         this.getReportUseCase = Objects.requireNonNull(getReportUseCase, "getReportUseCase");
+        this.getCashierReportUseCase = Objects.requireNonNull(
+                getCashierReportUseCase, "getCashierReportUseCase");
         this.getSettingsUseCase = Objects.requireNonNull(getSettingsUseCase, "getSettingsUseCase");
         this.updateSettingsUseCase = Objects.requireNonNull(
                 updateSettingsUseCase, "updateSettingsUseCase");
@@ -256,6 +263,8 @@ public class MainController {
         setNavigationAllowed(
                 reportsNavigationButton,
                 authorization.isAllowed(Permission.VIEW_REPORTS));
+        setNavigationAllowed(cashierReportsNavigationButton,
+                authorization.isAllowed(Permission.VIEW_CASHIER_REPORTS));
         setNavigationAllowed(
                 settingsNavigationButton,
                 authorization.isAllowed(Permission.MANAGE_SETTINGS));
@@ -298,6 +307,12 @@ public class MainController {
     private void showReports() {
         authorization.require(Permission.VIEW_REPORTS);
         navigateTo(NavigationTarget.REPORTS);
+    }
+
+    @FXML
+    private void showCashierReports() {
+        authorization.require(Permission.VIEW_CASHIER_REPORTS);
+        navigateTo(NavigationTarget.CASHIER_REPORTS);
     }
 
     @FXML
@@ -349,6 +364,18 @@ public class MainController {
             showReportsView();
             return;
         }
+        if (target == NavigationTarget.CASHIER_REPORTS) {
+            authorization.require(Permission.VIEW_CASHIER_REPORTS);
+            hideFeatureViews();
+            if (cashierReportsView == null) {
+                cashierReportsView = new CashierReportsController(getCashierReportUseCase,
+                        getUsersUseCase, getStationsUseCase, errorHandler).createView();
+                contentArea.getChildren().add(cashierReportsView);
+            }
+            cashierReportsView.setManaged(true);
+            cashierReportsView.setVisible(true);
+            return;
+        }
         if (target == NavigationTarget.SETTINGS) {
             authorization.require(Permission.MANAGE_SETTINGS);
             showSettingsView();
@@ -374,6 +401,7 @@ public class MainController {
                 productsNavigationButton,
                 usersNavigationButton,
                 reportsNavigationButton,
+                cashierReportsNavigationButton,
                 settingsNavigationButton,
                 activeSessionsNavigationButton,
                 aboutNavigationButton);
@@ -399,6 +427,8 @@ public class MainController {
                 return usersNavigationButton;
             case REPORTS:
                 return reportsNavigationButton;
+            case CASHIER_REPORTS:
+                return cashierReportsNavigationButton;
             case SETTINGS:
                 return settingsNavigationButton;
             case ACTIVE_SESSIONS:
@@ -594,6 +624,7 @@ public class MainController {
     }
 
     private void hideFeatureViews() {
+        setHidden(cashierReportsView);
         if (dashboardController != null) {
             dashboardController.deactivate();
         }

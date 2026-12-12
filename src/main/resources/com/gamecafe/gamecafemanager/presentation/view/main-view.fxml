@@ -28,6 +28,8 @@
                     styleClass="navigation-button" />
             <Button fx:id="reportsNavigationButton" text="Reports" onAction="#showReports" maxWidth="Infinity"
                     styleClass="navigation-button" />
+            <Button fx:id="cashierReportsNavigationButton" text="Cashier Reports"
+                    onAction="#showCashierReports" maxWidth="Infinity" styleClass="navigation-button" />
             <Button fx:id="settingsNavigationButton" text="Settings" onAction="#showSettings" maxWidth="Infinity"
                     styleClass="navigation-button" />
             <Button fx:id="activeSessionsNavigationButton" text="Active Sessions" onAction="#showActiveSessions"

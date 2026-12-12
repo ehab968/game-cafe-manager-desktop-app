@@ -4,8 +4,10 @@ import com.gamecafe.gamecafemanager.core.database.Database;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteProductRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteProductSaleRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteReportRepository;
+import com.gamecafe.gamecafemanager.data.repository.SQLiteCashierReportRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteSessionProductRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteSessionRepository;
+import com.gamecafe.gamecafemanager.data.repository.SQLiteShiftRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteSettingsRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteStationRepository;
 import com.gamecafe.gamecafemanager.data.repository.SQLiteUserRepository;
@@ -52,6 +54,7 @@ import com.gamecafe.gamecafemanager.domain.usecase.product.SellProductUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.product.UpdateProductStockUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.product.UpdateProductUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.report.GetReportUseCase;
+import com.gamecafe.gamecafemanager.domain.usecase.report.GetCashierReportUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.settings.GetSettingsUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.settings.UpdateSettingsUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.session.FinishSessionUseCase;
@@ -164,7 +167,15 @@ public class GameCafeApplication extends Application {
         settingsRepository = new SQLiteSettingsRepository(database);
         userRepository = new SQLiteUserRepository(database);
         passwordHasher = new Pbkdf2PasswordHasher();
-        authenticationService = new AuthenticationService(userRepository, passwordHasher);
+        clock = Clock.systemUTC();
+        authenticationService = new AuthenticationService(userRepository, passwordHasher,
+                new SQLiteShiftRepository(database), clock);
+        ((SQLiteSessionRepository) sessionRepository).setActorSupplier(
+                () -> authenticationService.getOperationActor().orElse(null));
+        ((SQLiteSessionProductRepository) sessionProductRepository).setActorSupplier(
+                () -> authenticationService.getOperationActor().orElse(null));
+        ((SQLiteProductSaleRepository) productSaleRepository).setActorSupplier(
+                () -> authenticationService.getOperationActor().orElse(null));
         authorizationService = new AuthorizationService(authenticationService);
         stationValidator = new StationValidator();
         productValidator = new ProductValidator();
@@ -186,7 +197,6 @@ public class GameCafeApplication extends Application {
                 settingsService,
                 new ReceiptRenderer(),
                 new JavaPrintServiceReceiptPrinter());
-        clock = Clock.systemUTC();
     }
 
     private void showLogin() {
@@ -254,6 +264,8 @@ public class GameCafeApplication extends Application {
                         authorizationService,
                         clock,
                         ZoneId.systemDefault()),
+                new GetCashierReportUseCase(
+                        new SQLiteCashierReportRepository(database), authorizationService),
                 new GetSettingsUseCase(settingsService, authorizationService),
                 new UpdateSettingsUseCase(
                         settingsService, settingsValidator, authorizationService),
@@ -313,6 +325,9 @@ public class GameCafeApplication extends Application {
 
     @Override
     public void stop() {
+        if (authenticationService != null) {
+            authenticationService.closeShiftForExit();
+        }
         if (mainController != null) {
             mainController.dispose();
         }

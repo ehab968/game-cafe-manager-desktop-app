@@ -25,6 +25,9 @@ public enum NavigationTarget {
     REPORTS(
             "Reports",
             "Review completed-session revenue and usage."),
+    CASHIER_REPORTS(
+            "Cashier Reports",
+            "Review cashier shifts, activity, and collected revenue."),
     SETTINGS(
             "Settings",
             "Configure cafe branding, invoices, session billing, and receipt printing."),
