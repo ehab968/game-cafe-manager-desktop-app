@@ -25,8 +25,12 @@ public final class CreateProductUseCase {
     }
 
     public Product execute(String name, BigDecimal currentPrice, int stockQuantity) {
+        return execute(name, currentPrice, currentPrice, stockQuantity);
+    }
+
+    public Product execute(String name, BigDecimal price1, BigDecimal price2, int stockQuantity) {
         authorization.require(Permission.MANAGE_PRODUCTS);
-        validator.validate(name, currentPrice, stockQuantity);
+        validator.validate(name, price1, price2, stockQuantity);
         String normalizedName = validator.normalizeName(name);
         if (repository.existsByName(normalizedName, null)) {
             throw ValidationException.forField("name", "A product with this name already exists");
@@ -34,7 +38,8 @@ public final class CreateProductUseCase {
         return repository.create(new Product(
                 null,
                 normalizedName,
-                validator.normalizeCurrentPrice(currentPrice),
+                validator.normalizeCurrentPrice(price1),
+                validator.normalizeCurrentPrice(price2),
                 stockQuantity,
                 true));
     }

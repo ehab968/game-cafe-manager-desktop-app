@@ -24,7 +24,7 @@ class V13StandaloneProductSalesMigrationTest {
 
         database.initialize();
 
-        assertEquals(14, queryForInt(
+        assertEquals(15, queryForInt(
                 database, "SELECT MAX(version) FROM schema_migrations"));
         assertEquals(1, queryForInt(
                 database, "SELECT COUNT(*) FROM products WHERE name = 'Legacy Cola' "

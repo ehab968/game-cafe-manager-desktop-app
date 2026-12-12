@@ -32,7 +32,7 @@ class V14GamingDiscountMigrationTest {
 
         database.initialize();
 
-        assertEquals(14, queryForLong(
+        assertEquals(15, queryForLong(
                 database, "SELECT MAX(version) FROM schema_migrations"));
         assertEquals(0, queryForLong(
                 database, "SELECT gaming_discount_percent FROM sessions WHERE id = 9"));

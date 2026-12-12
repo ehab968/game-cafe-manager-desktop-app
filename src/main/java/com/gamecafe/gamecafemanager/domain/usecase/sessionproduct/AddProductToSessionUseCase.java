@@ -5,6 +5,7 @@ import com.gamecafe.gamecafemanager.domain.exception.SessionNotActiveException;
 import com.gamecafe.gamecafemanager.domain.model.Session;
 import com.gamecafe.gamecafemanager.domain.model.Permission;
 import com.gamecafe.gamecafemanager.domain.model.SessionProduct;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.model.SessionStatus;
 import com.gamecafe.gamecafemanager.domain.repository.SessionProductRepository;
 import com.gamecafe.gamecafemanager.domain.repository.SessionRepository;
@@ -28,6 +29,11 @@ public final class AddProductToSessionUseCase {
     }
 
     public SessionProduct execute(long sessionId, long productId, int quantity) {
+        return execute(sessionId, productId, quantity, ProductPriceOption.PRICE_1);
+    }
+
+    public SessionProduct execute(long sessionId, long productId, int quantity,
+            ProductPriceOption option) {
         authorization.require(Permission.ADD_SESSION_PRODUCTS);
         if (quantity <= 0) {
             throw ValidationException.forField("quantity", "Quantity must be greater than zero");
@@ -38,6 +44,7 @@ public final class AddProductToSessionUseCase {
         if (session.getStatus() != SessionStatus.ACTIVE) {
             throw new SessionNotActiveException(sessionId);
         }
-        return sessionProductRepository.addToActiveSession(sessionId, productId, quantity);
+        return sessionProductRepository.addToActiveSession(sessionId, productId, quantity,
+                Objects.requireNonNull(option, "option"));
     }
 }

@@ -25,7 +25,7 @@ public final class SQLiteProductRepository implements ProductRepository {
 
     private static final int MONEY_SCALE = 2;
     private static final String SELECT_COLUMNS =
-            "id, name, current_price_minor, stock_quantity, active";
+            "id, name, current_price_minor, price_2_minor, stock_quantity, active";
 
     private final Database database;
 
@@ -35,8 +35,8 @@ public final class SQLiteProductRepository implements ProductRepository {
 
     @Override
     public Product create(Product product) {
-        String sql = "INSERT INTO products(name, current_price_minor, stock_quantity, active) "
-                + "VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO products(name, current_price_minor, stock_quantity, active, price_2_minor) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try (Connection connection = database.openConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -50,6 +50,7 @@ public final class SQLiteProductRepository implements ProductRepository {
                         generatedKeys.getLong(1),
                         product.getName(),
                         product.getCurrentPrice(),
+                        product.getPrice2(),
                         product.getStockQuantity(),
                         product.isEnabled());
             }
@@ -64,12 +65,12 @@ public final class SQLiteProductRepository implements ProductRepository {
             throw new IllegalArgumentException("Product id is required for update");
         }
         String sql = "UPDATE products SET name = ?, current_price_minor = ?, "
-                + "stock_quantity = ?, active = ?, "
+                + "stock_quantity = ?, active = ?, price_2_minor = ?, "
                 + "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?";
         try (Connection connection = database.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bindProduct(statement, product);
-            statement.setLong(5, product.getId());
+            statement.setLong(6, product.getId());
             if (statement.executeUpdate() == 0) {
                 throw new ProductNotFoundException(product.getId());
             }
@@ -167,6 +168,7 @@ public final class SQLiteProductRepository implements ProductRepository {
         statement.setLong(2, toMinorUnits(product.getCurrentPrice()));
         statement.setInt(3, product.getStockQuantity());
         statement.setInt(4, product.isEnabled() ? 1 : 0);
+        statement.setLong(5, toMinorUnits(product.getPrice2()));
     }
 
     private Product mapProduct(ResultSet resultSet) throws SQLException {
@@ -174,6 +176,7 @@ public final class SQLiteProductRepository implements ProductRepository {
                 resultSet.getLong("id"),
                 resultSet.getString("name"),
                 BigDecimal.valueOf(resultSet.getLong("current_price_minor"), MONEY_SCALE),
+                BigDecimal.valueOf(resultSet.getLong("price_2_minor"), MONEY_SCALE),
                 resultSet.getInt("stock_quantity"),
                 resultSet.getInt("active") == 1);
     }

@@ -23,7 +23,8 @@
         </placeholder>
         <columns>
             <TableColumn fx:id="nameColumn" text="Name" />
-            <TableColumn fx:id="priceColumn" text="Current Price" />
+            <TableColumn fx:id="priceColumn" text="Price 1" />
+            <TableColumn fx:id="price2Column" text="Price 2" />
             <TableColumn fx:id="stockColumn" text="Stock" />
             <TableColumn fx:id="statusColumn" text="Status" />
         </columns>

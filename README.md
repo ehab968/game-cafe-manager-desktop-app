@@ -93,7 +93,7 @@ For isolated development or verification runs, set the
 
 ## Windows release
 
-The current release version is **1.2.1**. Build a self-contained Windows app
+The current release version is **1.3.0**. Build a self-contained Windows app
 image and installer with:
 
 ```powershell

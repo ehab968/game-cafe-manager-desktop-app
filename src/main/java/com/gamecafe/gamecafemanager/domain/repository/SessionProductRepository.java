@@ -1,6 +1,7 @@
 package com.gamecafe.gamecafemanager.domain.repository;
 
 import com.gamecafe.gamecafemanager.domain.model.SessionProduct;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import java.util.List;
 
 /**
@@ -13,6 +14,9 @@ public interface SessionProductRepository {
      * session product/final totals.
      */
     SessionProduct addToActiveSession(long sessionId, long productId, int quantity);
+
+    SessionProduct addToActiveSession(long sessionId, long productId, int quantity,
+            ProductPriceOption option);
 
     List<SessionProduct> findBySessionId(long sessionId);
 }

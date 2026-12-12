@@ -24,6 +24,7 @@ import com.gamecafe.gamecafemanager.domain.usecase.sessionproduct.AddProductToSe
 import com.gamecafe.gamecafemanager.domain.usecase.invoice.GenerateInvoiceUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.station.GetStationsUseCase;
 import com.gamecafe.gamecafemanager.presentation.component.UiComponents;
+import com.gamecafe.gamecafemanager.presentation.component.ProductPriceSelectionDialog;
 import com.gamecafe.gamecafemanager.presentation.error.ApplicationErrorHandler;
 import com.gamecafe.gamecafemanager.presentation.style.UiStyles;
 import com.gamecafe.gamecafemanager.presentation.timer.SessionDisplayTicker;
@@ -545,16 +546,19 @@ public class DashboardController {
         Label note = new Label(
                 "Stock is reduced and the current product name and price are saved as sale history.");
         note.setWrapText(true);
+        note.setPrefWidth(480.0);
+        note.setMinHeight(Region.USE_PREF_SIZE);
         note.getStyleClass().add("helper-text");
         form.add(note, 0, 2, 2, 1);
         dialog.getDialogPane().setContent(form);
-        dialog.getDialogPane().setPrefWidth(520.0);
+        dialog.getDialogPane().setPrefWidth(620.0);
 
         ButtonType sellType = new ButtonType(
                 "Complete sale", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(sellType, ButtonType.CANCEL);
         Button sellButton = (Button) dialog.getDialogPane().lookupButton(sellType);
         sellButton.getStyleClass().add("primary-button");
+        sellButton.setMinWidth(Region.USE_PREF_SIZE);
         ProductSale[] completedSale = {null};
         sellButton.addEventFilter(ActionEvent.ACTION, event -> {
             try {
@@ -563,9 +567,15 @@ public class DashboardController {
                     throw ValidationException.forField(
                             "product", "Select a product");
                 }
+                int quantity = parseQuantity(quantityField.getText());
+                var priceOption = ProductPriceSelectionDialog.show(selectedProduct,
+                        displayService, stationCardsPane.getScene().getWindow());
+                if (priceOption.isEmpty()) {
+                    event.consume();
+                    return;
+                }
                 completedSale[0] = sellProductUseCase.execute(
-                        selectedProduct.getId(),
-                        parseQuantity(quantityField.getText()));
+                        selectedProduct.getId(), quantity, priceOption.get());
             } catch (ValidationException exception) {
                 showError("Check sale details", exception);
                 event.consume();
@@ -635,10 +645,17 @@ public class DashboardController {
                 if (selectedProduct == null) {
                     throw ValidationException.forField("product", "Select a product");
                 }
+                int quantity = parseQuantity(quantityField.getText());
+                var priceOption = ProductPriceSelectionDialog.show(selectedProduct,
+                        displayService, stationCardsPane.getScene().getWindow());
+                if (priceOption.isEmpty()) {
+                    event.consume();
+                    return;
+                }
                 addProductToSessionUseCase.execute(
                         card.getActiveSessionId(),
                         selectedProduct.getId(),
-                        parseQuantity(quantityField.getText()));
+                        quantity, priceOption.get());
                 added[0] = true;
             } catch (ValidationException exception) {
                 showError("Check product details", exception);
@@ -668,8 +685,7 @@ public class DashboardController {
             public String toString(Product product) {
                 return product == null
                         ? ""
-                        : product.getName() + " — "
-                                + displayService.formatMoney(product.getCurrentPrice())
+                        : product.getName()
                                 + " (stock " + product.getStockQuantity() + ")";
             }
 

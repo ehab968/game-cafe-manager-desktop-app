@@ -15,6 +15,10 @@ public final class ProductValidator {
     private static final int MONEY_SCALE = 2;
 
     public void validate(String name, BigDecimal currentPrice, int stockQuantity) {
+        validate(name, currentPrice, currentPrice, stockQuantity);
+    }
+
+    public void validate(String name, BigDecimal price1, BigDecimal price2, int stockQuantity) {
         Map<String, String> errors = new LinkedHashMap<>();
 
         if (name == null || name.trim().isEmpty()) {
@@ -23,7 +27,8 @@ public final class ProductValidator {
             errors.put("name", "Name must not exceed 100 characters");
         }
 
-        validatePrice(currentPrice, errors);
+        validatePrice(price1, "price1", errors);
+        validatePrice(price2, "price2", errors);
         if (stockQuantity < 0) {
             errors.put("stockQuantity", "Stock quantity must be zero or greater");
         }
@@ -46,11 +51,11 @@ public final class ProductValidator {
         return currentPrice.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY);
     }
 
-    private void validatePrice(BigDecimal currentPrice, Map<String, String> errors) {
+    private void validatePrice(BigDecimal currentPrice, String field, Map<String, String> errors) {
         if (currentPrice == null) {
-            errors.put("currentPrice", "Current price is required");
+            errors.put(field, "Selling price is required");
         } else if (currentPrice.signum() < 0) {
-            errors.put("currentPrice", "Current price must be zero or greater");
+            errors.put(field, "Selling price must be zero or greater");
         } else {
             try {
                 currentPrice.setScale(MONEY_SCALE, RoundingMode.UNNECESSARY)
@@ -58,8 +63,8 @@ public final class ProductValidator {
                         .longValueExact();
             } catch (ArithmeticException exception) {
                 errors.put(
-                        "currentPrice",
-                        "Current price must have at most two decimal places and be within range");
+                        field,
+                        "Selling price must have at most two decimal places and be within range");
             }
         }
     }

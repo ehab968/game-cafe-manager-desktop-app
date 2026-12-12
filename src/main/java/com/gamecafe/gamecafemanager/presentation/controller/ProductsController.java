@@ -53,6 +53,8 @@ public final class ProductsController {
     @FXML
     private TableColumn<Product, String> priceColumn;
 
+    @FXML private TableColumn<Product, String> price2Column;
+
     @FXML
     private TableColumn<Product, Integer> stockColumn;
 
@@ -95,7 +97,9 @@ public final class ProductsController {
         productTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getName()));
         priceColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
-                displayService.formatMoney(cell.getValue().getCurrentPrice())));
+                displayService.formatMoney(cell.getValue().getPrice1())));
+        price2Column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
+                displayService.formatMoney(cell.getValue().getPrice2())));
         stockColumn.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getStockQuantity()));
         statusColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
@@ -198,16 +202,20 @@ public final class ProductsController {
                 creating ? "Add an inventory product" : "Update " + existing.getName());
         TextField nameField = new TextField(creating ? "" : existing.getName());
         TextField priceField = new TextField(
-                creating ? "" : existing.getCurrentPrice().toPlainString());
+                creating ? "" : existing.getPrice1().toPlainString());
         priceField.setPromptText("0.00");
+        TextField price2Field = new TextField(
+                creating ? "" : existing.getPrice2().toPlainString());
+        price2Field.setPromptText("0.00");
         TextField stockField = new TextField(
                 creating ? "0" : Integer.toString(existing.getStockQuantity()));
         stockField.setPromptText("0");
 
         GridPane form = createForm();
         form.addRow(0, new Label("Name"), nameField);
-        form.addRow(1, new Label("Current price"), priceField);
-        form.addRow(2, new Label("Stock quantity"), stockField);
+        form.addRow(1, new Label("Price 1"), priceField);
+        form.addRow(2, new Label("Price 2"), price2Field);
+        form.addRow(3, new Label("Stock quantity"), stockField);
         dialog.getDialogPane().setContent(form);
         ButtonType saveType = addSaveAndCancelButtons(dialog, creating ? "Create" : "Save");
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveType);
@@ -216,12 +224,13 @@ public final class ProductsController {
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
             try {
                 BigDecimal price = parseCurrentPrice(priceField.getText());
+                BigDecimal price2 = parsePrice(price2Field.getText(), "price2");
                 int stockQuantity = parseStockQuantity(stockField.getText());
                 if (creating) {
-                    createProductUseCase.execute(nameField.getText(), price, stockQuantity);
+                    createProductUseCase.execute(nameField.getText(), price, price2, stockQuantity);
                 } else {
                     updateProductUseCase.execute(
-                            existing.getId(), nameField.getText(), price, stockQuantity);
+                            existing.getId(), nameField.getText(), price, price2, stockQuantity);
                 }
                 saved[0] = true;
             } catch (ValidationException exception) {
@@ -262,10 +271,14 @@ public final class ProductsController {
     }
 
     private BigDecimal parseCurrentPrice(String value) {
+        return parsePrice(value, "price1");
+    }
+
+    private BigDecimal parsePrice(String value, String field) {
         try {
             return new BigDecimal(value == null ? "" : value.trim());
         } catch (NumberFormatException exception) {
-            throw ValidationException.forField("currentPrice", "Enter a valid current price");
+            throw ValidationException.forField(field, "Enter a valid selling price");
         }
     }
 

@@ -3,6 +3,7 @@ package com.gamecafe.gamecafemanager.domain.usecase.product;
 import com.gamecafe.gamecafemanager.core.validation.ValidationException;
 import com.gamecafe.gamecafemanager.domain.model.Permission;
 import com.gamecafe.gamecafemanager.domain.model.ProductSale;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.repository.ProductSaleRepository;
 import com.gamecafe.gamecafemanager.domain.service.AuthorizationService;
 import java.time.Clock;
@@ -27,11 +28,16 @@ public final class SellProductUseCase {
     }
 
     public ProductSale execute(long productId, int quantity) {
+        return execute(productId, quantity, ProductPriceOption.PRICE_1);
+    }
+
+    public ProductSale execute(long productId, int quantity, ProductPriceOption option) {
         authorization.require(Permission.SELL_PRODUCTS);
         if (quantity <= 0) {
             throw ValidationException.forField(
                     "quantity", "Quantity must be greater than zero");
         }
-        return repository.sell(productId, quantity, clock.instant());
+        return repository.sell(productId, quantity,
+                Objects.requireNonNull(option, "option"), clock.instant());
     }
 }

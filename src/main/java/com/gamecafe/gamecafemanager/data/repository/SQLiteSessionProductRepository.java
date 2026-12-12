@@ -7,6 +7,7 @@ import com.gamecafe.gamecafemanager.domain.exception.ProductDisabledException;
 import com.gamecafe.gamecafemanager.domain.exception.ProductNotFoundException;
 import com.gamecafe.gamecafemanager.domain.exception.SessionNotActiveException;
 import com.gamecafe.gamecafemanager.domain.model.SessionProduct;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.repository.SessionProductRepository;
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -27,7 +28,7 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
     private static final int MONEY_SCALE = 2;
     private static final String SELECT_COLUMNS =
             "id, session_id, product_id, product_name, unit_price_minor, quantity, "
-                    + "line_total_minor";
+                    + "line_total_minor, price_option";
 
     private final Database database;
 
@@ -37,18 +38,25 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
 
     @Override
     public SessionProduct addToActiveSession(long sessionId, long productId, int quantity) {
+        return addToActiveSession(sessionId, productId, quantity, ProductPriceOption.PRICE_1);
+    }
+
+    @Override
+    public SessionProduct addToActiveSession(long sessionId, long productId, int quantity,
+            ProductPriceOption option) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero");
         }
+        Objects.requireNonNull(option, "option");
         return database.executeInTransaction(connection -> {
             reserveStock(connection, productId, quantity);
-            ProductSnapshot product = loadProductSnapshot(connection, productId);
+            ProductSnapshot product = loadProductSnapshot(connection, productId, option);
             SessionTotals totals = loadActiveSessionTotals(connection, sessionId);
             long lineTotalMinor = Math.multiplyExact(product.unitPriceMinor, (long) quantity);
             long productsTotalMinor = Math.addExact(totals.productsTotalMinor, lineTotalMinor);
             long finalTotalMinor = Math.addExact(totals.stationTotalMinor, productsTotalMinor);
             SessionProduct item = insertSessionProduct(
-                    connection, sessionId, productId, product, quantity, lineTotalMinor);
+                    connection, sessionId, productId, product, quantity, lineTotalMinor, option);
             updateSessionTotals(
                     connection, sessionId, productsTotalMinor, finalTotalMinor);
             return item;
@@ -107,9 +115,10 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
         }
     }
 
-    private ProductSnapshot loadProductSnapshot(Connection connection, long productId)
+    private ProductSnapshot loadProductSnapshot(Connection connection, long productId,
+            ProductPriceOption option)
             throws SQLException {
-        String sql = "SELECT name, current_price_minor FROM products WHERE id = ?";
+        String sql = "SELECT name, current_price_minor, price_2_minor FROM products WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, productId);
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -118,7 +127,8 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
                 }
                 return new ProductSnapshot(
                         resultSet.getString("name"),
-                        resultSet.getLong("current_price_minor"));
+                        resultSet.getLong(option == ProductPriceOption.PRICE_1
+                                ? "current_price_minor" : "price_2_minor"));
             }
         }
     }
@@ -146,10 +156,10 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
             long productId,
             ProductSnapshot product,
             int quantity,
-            long lineTotalMinor) throws SQLException {
+            long lineTotalMinor, ProductPriceOption option) throws SQLException {
         String sql = "INSERT INTO session_products("
                 + "session_id, product_id, product_name, quantity, unit_price_minor, "
-                + "line_total_minor) VALUES (?, ?, ?, ?, ?, ?)";
+                + "line_total_minor, price_option) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(
                 sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setLong(1, sessionId);
@@ -158,6 +168,7 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
             statement.setInt(4, quantity);
             statement.setLong(5, product.unitPriceMinor);
             statement.setLong(6, lineTotalMinor);
+            statement.setString(7, option.name());
             statement.executeUpdate();
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (!generatedKeys.next()) {
@@ -168,6 +179,7 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
                         sessionId,
                         productId,
                         product.name,
+                        option,
                         fromMinorUnits(product.unitPriceMinor),
                         quantity,
                         fromMinorUnits(lineTotalMinor));
@@ -200,6 +212,7 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
                 resultSet.getLong("session_id"),
                 resultSet.getLong("product_id"),
                 resultSet.getString("product_name"),
+                readOption(resultSet.getString("price_option")),
                 fromMinorUnits(resultSet.getLong("unit_price_minor")),
                 resultSet.getInt("quantity"),
                 fromMinorUnits(resultSet.getLong("line_total_minor")));
@@ -207,6 +220,10 @@ public final class SQLiteSessionProductRepository implements SessionProductRepos
 
     private BigDecimal fromMinorUnits(long value) {
         return BigDecimal.valueOf(value, MONEY_SCALE);
+    }
+
+    private ProductPriceOption readOption(String value) {
+        return value == null ? null : ProductPriceOption.valueOf(value);
     }
 
     private static final class ProductSnapshot {

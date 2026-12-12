@@ -9,6 +9,7 @@ import com.gamecafe.gamecafemanager.data.sqlite.SQLiteDatabase;
 import com.gamecafe.gamecafemanager.domain.exception.InsufficientStockException;
 import com.gamecafe.gamecafemanager.domain.exception.ProductDisabledException;
 import com.gamecafe.gamecafemanager.domain.model.Product;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.model.ProductSale;
 import com.gamecafe.gamecafemanager.domain.model.Role;
 import com.gamecafe.gamecafemanager.domain.repository.ProductRepository;
@@ -59,6 +60,35 @@ class ProductSaleIntegrationTest {
                 productSaleRepository,
                 fixedClock(SOLD_AT),
                 adminAuthorization);
+    }
+
+    @Test
+    void rejectsInvalidSecondPriceWithoutCreatingInventory() {
+        assertThrows(ValidationException.class, () -> createProduct.execute(
+                "Pepsi", new BigDecimal("20.00"), new BigDecimal("-1.00"), 10));
+        assertTrue(productRepository.findAll().isEmpty());
+    }
+
+    @Test
+    void sellsEitherPriceWithSharedStockAndHistoricSnapshots() {
+        Product product = createProduct.execute("Pepsi", new BigDecimal("20.00"),
+                new BigDecimal("25.00"), 10);
+        assertEquals(new BigDecimal("25.00"), storedProduct(product.getId()).getPrice2());
+
+        ProductSale first = sellProduct.execute(product.getId(), 2, ProductPriceOption.PRICE_1);
+        ProductSale second = sellProduct.execute(product.getId(), 3, ProductPriceOption.PRICE_2);
+        assertEquals(new BigDecimal("40.00"), first.getLineTotal());
+        assertEquals(new BigDecimal("75.00"), second.getLineTotal());
+        assertEquals(5, storedProduct(product.getId()).getStockQuantity());
+
+        new UpdateProductUseCase(productRepository, new ProductValidator(), adminAuthorization)
+                .execute(product.getId(), "Pepsi", new BigDecimal("30.00"),
+                        new BigDecimal("35.00"), 5);
+        List<ProductSale> history = productSaleRepository.findAll();
+        assertEquals(ProductPriceOption.PRICE_1, history.get(0).getPriceOption());
+        assertEquals(ProductPriceOption.PRICE_2, history.get(1).getPriceOption());
+        assertEquals(new BigDecimal("20.00"), history.get(0).getUnitPriceSnapshot());
+        assertEquals(new BigDecimal("25.00"), history.get(1).getUnitPriceSnapshot());
     }
 
     @Test

@@ -14,6 +14,7 @@ public final class SessionProduct {
     private final long productId;
     private final String productNameSnapshot;
     private final BigDecimal unitPriceSnapshot;
+    private final ProductPriceOption priceOption;
     private final int quantity;
     private final BigDecimal lineTotal;
 
@@ -25,6 +26,13 @@ public final class SessionProduct {
             BigDecimal unitPriceSnapshot,
             int quantity,
             BigDecimal lineTotal) {
+        this(id, sessionId, productId, productNameSnapshot, null,
+                unitPriceSnapshot, quantity, lineTotal);
+    }
+
+    public SessionProduct(Long id, long sessionId, long productId,
+            String productNameSnapshot, ProductPriceOption priceOption,
+            BigDecimal unitPriceSnapshot, int quantity, BigDecimal lineTotal) {
         this.id = id;
         this.sessionId = sessionId;
         this.productId = productId;
@@ -32,6 +40,7 @@ public final class SessionProduct {
                 productNameSnapshot, "productNameSnapshot");
         this.unitPriceSnapshot = Objects.requireNonNull(
                 unitPriceSnapshot, "unitPriceSnapshot");
+        this.priceOption = priceOption;
         this.quantity = quantity;
         this.lineTotal = Objects.requireNonNull(lineTotal, "lineTotal");
     }
@@ -55,6 +64,8 @@ public final class SessionProduct {
     public BigDecimal getUnitPriceSnapshot() {
         return unitPriceSnapshot;
     }
+
+    public ProductPriceOption getPriceOption() { return priceOption; }
 
     public int getQuantity() {
         return quantity;

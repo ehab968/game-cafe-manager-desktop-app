@@ -27,7 +27,15 @@ public final class UpdateProductUseCase {
 
     public Product execute(long id, String name, BigDecimal currentPrice, int stockQuantity) {
         authorization.require(Permission.MANAGE_PRODUCTS);
-        validator.validate(name, currentPrice, stockQuantity);
+        Product existing = repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        return execute(id, name, currentPrice, existing.getPrice2(), stockQuantity);
+    }
+
+    public Product execute(long id, String name, BigDecimal price1, BigDecimal price2,
+            int stockQuantity) {
+        authorization.require(Permission.MANAGE_PRODUCTS);
+        validator.validate(name, price1, price2, stockQuantity);
         Product existing = repository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
         String normalizedName = validator.normalizeName(name);
@@ -37,7 +45,8 @@ public final class UpdateProductUseCase {
         return repository.update(new Product(
                 id,
                 normalizedName,
-                validator.normalizeCurrentPrice(currentPrice),
+                validator.normalizeCurrentPrice(price1),
+                validator.normalizeCurrentPrice(price2),
                 stockQuantity,
                 existing.isEnabled()));
     }

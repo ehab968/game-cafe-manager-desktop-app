@@ -14,6 +14,7 @@ public final class ProductSale {
     private final long productId;
     private final String productNameSnapshot;
     private final BigDecimal unitPriceSnapshot;
+    private final ProductPriceOption priceOption;
     private final int quantity;
     private final BigDecimal lineTotal;
     private final Instant soldAt;
@@ -26,12 +27,20 @@ public final class ProductSale {
             int quantity,
             BigDecimal lineTotal,
             Instant soldAt) {
+        this(id, productId, productNameSnapshot, null, unitPriceSnapshot,
+                quantity, lineTotal, soldAt);
+    }
+
+    public ProductSale(Long id, long productId, String productNameSnapshot,
+            ProductPriceOption priceOption, BigDecimal unitPriceSnapshot,
+            int quantity, BigDecimal lineTotal, Instant soldAt) {
         this.id = id;
         this.productId = productId;
         this.productNameSnapshot = Objects.requireNonNull(
                 productNameSnapshot, "productNameSnapshot");
         this.unitPriceSnapshot = Objects.requireNonNull(
                 unitPriceSnapshot, "unitPriceSnapshot");
+        this.priceOption = priceOption;
         this.quantity = quantity;
         this.lineTotal = Objects.requireNonNull(lineTotal, "lineTotal");
         this.soldAt = Objects.requireNonNull(soldAt, "soldAt");
@@ -52,6 +61,8 @@ public final class ProductSale {
     public BigDecimal getUnitPriceSnapshot() {
         return unitPriceSnapshot;
     }
+
+    public ProductPriceOption getPriceOption() { return priceOption; }
 
     public int getQuantity() {
         return quantity;

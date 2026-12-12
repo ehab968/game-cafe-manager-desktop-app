@@ -9,6 +9,7 @@ import com.gamecafe.gamecafemanager.data.sqlite.SQLiteDatabase;
 import com.gamecafe.gamecafemanager.domain.exception.InsufficientStockException;
 import com.gamecafe.gamecafemanager.domain.exception.SessionNotActiveException;
 import com.gamecafe.gamecafemanager.domain.model.Product;
+import com.gamecafe.gamecafemanager.domain.model.ProductPriceOption;
 import com.gamecafe.gamecafemanager.domain.model.Session;
 import com.gamecafe.gamecafemanager.domain.model.SessionMode;
 import com.gamecafe.gamecafemanager.domain.model.SessionProduct;
@@ -89,6 +90,26 @@ class SessionProductIntegrationTest {
                 sessionRepository,
                 fixedClock(START_TIME),
                 authorization).execute(station.getId(), SessionMode.SINGLE);
+    }
+
+    @Test
+    void keepsSeparatePriceSnapshotsForSameProductInOneSession() {
+        Product product = createProduct.execute("Pepsi", new BigDecimal("20.00"),
+                new BigDecimal("25.00"), 5);
+        addProduct.execute(activeSession.getId(), product.getId(), 2,
+                ProductPriceOption.PRICE_1);
+        addProduct.execute(activeSession.getId(), product.getId(), 1,
+                ProductPriceOption.PRICE_2);
+
+        List<SessionProduct> items = getSessionProducts.execute(activeSession.getId());
+        assertEquals(2, items.size());
+        assertEquals(ProductPriceOption.PRICE_1, items.get(0).getPriceOption());
+        assertEquals(ProductPriceOption.PRICE_2, items.get(1).getPriceOption());
+        assertEquals(new BigDecimal("40.00"), items.get(0).getLineTotal());
+        assertEquals(new BigDecimal("25.00"), items.get(1).getLineTotal());
+        assertEquals(2, storedProduct(product.getId()).getStockQuantity());
+        assertEquals(new BigDecimal("65.00"), sessionRepository.findById(activeSession.getId())
+                .orElseThrow(AssertionError::new).getProductsCost());
     }
 
     @Test

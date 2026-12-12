@@ -38,7 +38,7 @@ class V12ReceiptPrintingSettingsMigrationTest {
                 ReceiptPaperWidth.MM_80,
                 settings.getReceiptPrintSettings().getPaperWidth());
         assertEquals(false, settings.getReceiptPrintSettings().isAutoPrintAfterCheckout());
-        assertEquals(14, queryForInt(
+        assertEquals(15, queryForInt(
                 database, "SELECT MAX(version) FROM schema_migrations"));
     }
 
