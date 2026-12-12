@@ -26,8 +26,8 @@ public final class SQLiteReportRepository implements ReportRepository {
     private static final int MONEY_SCALE = 2;
     private static final String PERIOD_FILTER =
             "status = 'COMPLETED' AND end_time IS NOT NULL "
-                    + "AND julianday(end_time) >= julianday(?) "
-                    + "AND julianday(end_time) < julianday(?)";
+                    + "AND " + SQLiteTimestampOrder.expression("end_time") + " >= ? "
+                    + "AND " + SQLiteTimestampOrder.expression("end_time") + " < ?";
 
     private static final String SUMMARY_SQL =
             "SELECT COUNT(*) AS completed_sessions, "
@@ -43,8 +43,8 @@ public final class SQLiteReportRepository implements ReportRepository {
     private static final String DIRECT_PRODUCT_REVENUE_SQL =
             "SELECT COALESCE(SUM(line_total_minor), 0) AS revenue_minor "
                     + "FROM product_sales WHERE "
-                    + "julianday(sold_at) >= julianday(?) "
-                    + "AND julianday(sold_at) < julianday(?)";
+                    + SQLiteTimestampOrder.expression("sold_at") + " >= ? "
+                    + "AND " + SQLiteTimestampOrder.expression("sold_at") + " < ?";
 
     private static final String STATION_USAGE_SQL =
             "WITH filtered_sessions AS ("
@@ -81,8 +81,8 @@ public final class SQLiteReportRepository implements ReportRepository {
                     + "sales.product_id, sales.product_name, sales.quantity, "
                     + "sales.line_total_minor, sales.sold_at "
                     + "FROM product_sales sales WHERE "
-                    + "julianday(sales.sold_at) >= julianday(?) "
-                    + "AND julianday(sales.sold_at) < julianday(?)), "
+                    + SQLiteTimestampOrder.expression("sales.sold_at") + " >= ? "
+                    + "AND " + SQLiteTimestampOrder.expression("sales.sold_at") + " < ?), "
                     + "ranked_products AS ("
                     + "SELECT product_id, product_name, "
                     + "ROW_NUMBER() OVER (PARTITION BY product_id "
@@ -212,8 +212,8 @@ public final class SQLiteReportRepository implements ReportRepository {
             PreparedStatement statement,
             ReportPeriod period,
             int firstParameter) throws SQLException {
-        statement.setString(firstParameter, period.getStartInclusive().toString());
-        statement.setString(firstParameter + 1, period.getEndExclusive().toString());
+        statement.setString(firstParameter, SQLiteTimestampOrder.key(period.getStartInclusive()));
+        statement.setString(firstParameter + 1, SQLiteTimestampOrder.key(period.getEndExclusive()));
     }
 
     private Duration averageDuration(long totalSeconds, long completedSessions) {

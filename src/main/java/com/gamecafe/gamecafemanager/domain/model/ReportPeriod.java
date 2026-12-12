@@ -6,7 +6,7 @@ import java.time.ZoneId;
 import java.util.Objects;
 
 /**
- * Inclusive local-date period and its corresponding persisted-time bounds.
+ * Inclusive report-date period and its corresponding persisted-time bounds.
  */
 public final class ReportPeriod {
 
@@ -24,6 +24,18 @@ public final class ReportPeriod {
         }
         startInclusive = startDate.atStartOfDay(zoneId).toInstant();
         endExclusive = endDate.plusDays(1L).atStartOfDay(zoneId).toInstant();
+    }
+
+    public ReportPeriod(LocalDate startDate, LocalDate endDate,
+            Instant startInclusive, Instant endExclusive) {
+        this.startDate=Objects.requireNonNull(startDate);
+        this.endDate=Objects.requireNonNull(endDate);
+        if(endDate.isBefore(startDate)) { throw new IllegalArgumentException("Invalid report dates"); }
+        this.startInclusive=Objects.requireNonNull(startInclusive);
+        this.endExclusive=Objects.requireNonNull(endExclusive);
+        if(!startInclusive.isBefore(endExclusive)) {
+            throw new IllegalArgumentException("Invalid report time range");
+        }
     }
 
     public LocalDate getStartDate() {

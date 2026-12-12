@@ -43,6 +43,23 @@
 
             <GridPane hgap="16.0" vgap="12.0" styleClass="section-card">
                 <columnConstraints>
+                    <ColumnConstraints percentWidth="34.0" />
+                    <ColumnConstraints percentWidth="66.0" hgrow="ALWAYS" />
+                </columnConstraints>
+                <Label text="Business day" styleClass="section-title"
+                       GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.columnSpan="2" />
+                <Label text="Business Day Cutoff Time" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                <TextField fx:id="businessDayCutoffField" promptText="04:00 AM"
+                           GridPane.rowIndex="1" GridPane.columnIndex="1" maxWidth="Infinity" />
+                <Label text="Daily reports run from this time to the next day’s cutoff in Africa/Cairo. Changes take effect at the next business boundary; earlier transaction dates keep their established rule."
+                       wrapText="true" styleClass="helper-text"
+                       GridPane.rowIndex="2" GridPane.columnIndex="1" />
+            </GridPane>
+
+            <Separator />
+
+            <GridPane hgap="16.0" vgap="12.0" styleClass="section-card">
+                <columnConstraints>
                     <ColumnConstraints percentWidth="45.0" />
                     <ColumnConstraints percentWidth="55.0" hgrow="ALWAYS" />
                 </columnConstraints>

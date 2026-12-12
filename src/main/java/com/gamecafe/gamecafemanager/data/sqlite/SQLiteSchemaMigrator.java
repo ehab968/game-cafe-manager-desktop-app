@@ -35,7 +35,8 @@ final class SQLiteSchemaMigrator {
                     new V13StandaloneProductSalesMigration(),
                     new V14GamingDiscountMigration(),
                     new V15DualProductPricesMigration(),
-                    new V16CashierShiftsMigration());
+                    new V16CashierShiftsMigration(),
+                    new V17BusinessDayCutoffMigration());
 
     void migrate(Connection connection) throws SQLException {
         createMigrationsTable(connection);

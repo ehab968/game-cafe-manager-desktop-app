@@ -53,8 +53,9 @@ class SQLiteDatabaseTest {
         assertTrue(tables.contains("product_sales"));
         assertTrue(tables.contains("users"));
         assertTrue(tables.contains("application_settings"));
+        assertTrue(tables.contains("business_day_cutoff_rules"));
         assertTrue(tables.contains("remembered_authentication"));
-        assertEquals(16, queryForInt("SELECT MAX(version) FROM schema_migrations"));
+        assertEquals(17, queryForInt("SELECT MAX(version) FROM schema_migrations"));
         assertEquals(1, queryForInt("SELECT COUNT(*) FROM pragma_table_info('products') "
                 + "WHERE name = 'price_2_minor'"));
         assertEquals(1, queryForInt(
@@ -85,6 +86,11 @@ class SQLiteDatabaseTest {
                 "SELECT COUNT(*) FROM pragma_table_info('application_settings') "
                         + "WHERE name = 'auto_print_receipt'"));
         assertEquals(1, queryForInt(
+                "SELECT COUNT(*) FROM pragma_table_info('application_settings') "
+                        + "WHERE name = 'business_day_cutoff'"));
+        assertEquals(1, queryForInt("SELECT COUNT(*) FROM business_day_cutoff_rules "
+                + "WHERE cutoff_time = '04:00'"));
+        assertEquals(1, queryForInt(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' "
                         + "AND name = 'sessions_completed_end_time_index'"));
         assertEquals(1, queryForInt(
@@ -97,7 +103,7 @@ class SQLiteDatabaseTest {
         database.initialize();
         database.initialize();
 
-        assertEquals(16, queryForInt("SELECT COUNT(*) FROM schema_migrations"));
+        assertEquals(17, queryForInt("SELECT COUNT(*) FROM schema_migrations"));
     }
 
     @Test

@@ -55,6 +55,10 @@ public final class ApplicationSettingsValidator {
                     "autoPrintAfterCheckout",
                     "Select a receipt printer before enabling automatic printing");
         }
+        if(settings.getBusinessDayCutoff().getSecond()!=0
+                || settings.getBusinessDayCutoff().getNano()!=0) {
+            errors.put("businessDayCutoff","Use a whole-minute cutoff time");
+        }
 
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
@@ -68,7 +72,8 @@ public final class ApplicationSettingsValidator {
                 new ReceiptPrintSettings(
                         printerName,
                         printSettings.getPaperWidth(),
-                        printSettings.isAutoPrintAfterCheckout()));
+                        printSettings.isAutoPrintAfterCheckout()),
+                settings.getBusinessDayCutoff());
     }
 
     private void validateOptionalMinutes(

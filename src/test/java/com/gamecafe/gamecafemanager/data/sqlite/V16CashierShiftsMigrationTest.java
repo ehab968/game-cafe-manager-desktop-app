@@ -55,7 +55,7 @@ class V16CashierShiftsMigrationTest {
             try (Statement sql=connection.createStatement();
                     ResultSet version=sql.executeQuery("SELECT MAX(version) FROM schema_migrations")) {
                 assertTrue(version.next());
-                assertEquals(16,version.getInt(1));
+                assertEquals(17,version.getInt(1));
             }
             try (Statement sql=connection.createStatement();
                     ResultSet row=sql.executeQuery("SELECT s.station_name,s.station_total_minor,"

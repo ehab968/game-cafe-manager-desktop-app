@@ -139,6 +139,7 @@ public class MainController {
     private Parent reportsView;
     private ReportsController reportsController;
     private Parent cashierReportsView;
+    private CashierReportsController cashierReportsController;
     private Parent settingsView;
     private SettingsController settingsController;
     private Parent activeSessionsView;
@@ -368,9 +369,12 @@ public class MainController {
             authorization.require(Permission.VIEW_CASHIER_REPORTS);
             hideFeatureViews();
             if (cashierReportsView == null) {
-                cashierReportsView = new CashierReportsController(getCashierReportUseCase,
-                        getUsersUseCase, getStationsUseCase, errorHandler).createView();
+                cashierReportsController = new CashierReportsController(getCashierReportUseCase,
+                        getUsersUseCase, getStationsUseCase, errorHandler);
+                cashierReportsView = cashierReportsController.createView();
                 contentArea.getChildren().add(cashierReportsView);
+            } else {
+                cashierReportsController.refresh();
             }
             cashierReportsView.setManaged(true);
             cashierReportsView.setVisible(true);
@@ -698,6 +702,9 @@ public class MainController {
         }
         if (reportsController != null) {
             reportsController.refresh();
+        }
+        if (cashierReportsController != null) {
+            cashierReportsController.refresh();
         }
     }
 

@@ -40,8 +40,8 @@ public final class CashierReportsController {
     private final ComboBox<Long> shift = new ComboBox<>();
     private final ComboBox<Station> station = new ComboBox<>();
     private final ComboBox<String> operation = new ComboBox<>();
-    private final DatePicker from = new DatePicker(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE));
-    private final DatePicker until = new DatePicker(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE));
+    private final DatePicker from = new DatePicker();
+    private final DatePicker until = new DatePicker();
     private final Label total = metric("Total collected");
     private final Label gaming = metric("Net gaming");
     private final Label standalone = metric("Standalone products");
@@ -63,6 +63,8 @@ public final class CashierReportsController {
     }
 
     public Parent createView() {
+        from.setValue(useCase.currentBusinessDate());
+        until.setValue(useCase.currentBusinessDate());
         VBox page=new VBox(16);
         page.getStyleClass().add("page");
         Label title=new Label("Cashier Reports");
@@ -100,14 +102,14 @@ public final class CashierReportsController {
                 new Label("To"),until,preset("Today",()->dates(0,0)),
                 preset("Yesterday",()->dates(-1,-1)),
                 preset("This week",()->{
-                    from.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE).with(
+                    from.setValue(useCase.currentBusinessDate().with(
                             java.time.temporal.TemporalAdjusters.previousOrSame(
                                     java.time.DayOfWeek.MONDAY)));
-                    until.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE)); refresh();
+                    until.setValue(useCase.currentBusinessDate()); refresh();
                 }),
                 preset("This month",()->{
-                    from.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE).withDayOfMonth(1));
-                    until.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE)); refresh();
+                    from.setValue(useCase.currentBusinessDate().withDayOfMonth(1));
+                    until.setValue(useCase.currentBusinessDate()); refresh();
                 }),preset("Apply",this::refresh));
         TilePane metrics=new TilePane(10,10);
         metrics.setPrefColumns(3);
@@ -130,8 +132,8 @@ public final class CashierReportsController {
     }
 
     private void dates(int startOffset,int endOffset) {
-        from.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE).plusDays(startOffset));
-        until.setValue(LocalDate.now(CashierReportFormatter.BUSINESS_ZONE).plusDays(endOffset));
+        from.setValue(useCase.currentBusinessDate().plusDays(startOffset));
+        until.setValue(useCase.currentBusinessDate().plusDays(endOffset));
         refresh();
     }
     private Button preset(String text,Runnable action) {
@@ -210,14 +212,12 @@ public final class CashierReportsController {
         }
         return raw;
     }
-    private void refresh() {
+    public void refresh() {
         try {
             if(from.getValue()==null || until.getValue()==null) { return; }
-            ZoneId zone=CashierReportFormatter.BUSINESS_ZONE;
-            java.time.Instant start=from.getValue().atStartOfDay(zone).toInstant();
-            java.time.Instant end=until.getValue().plusDays(1).atStartOfDay(zone).toInstant();
             Long operatorId=cashier.getValue()==null?null:cashier.getValue().getId();
-            CashierReport available=useCase.execute(start,end,operatorId,null);
+            CashierReport available=useCase.executeDates(from.getValue(),until.getValue(),
+                    operatorId,null,null,null);
             Long selectedShift=shift.getValue();
             shift.getItems().setAll((Long)null);
             available.getShifts().forEach(row->shift.getItems().add(row.getId()));
@@ -229,8 +229,8 @@ public final class CashierReportsController {
             Long stationId=station.getValue()==null?null:station.getValue().getId();
             String activityType="All operations".equals(operation.getValue())
                     ? null : operation.getValue();
-            CashierReport report=useCase.execute(start,end,operatorId,shift.getValue(),
-                    stationId,activityType);
+            CashierReport report=useCase.executeDates(from.getValue(),until.getValue(),
+                    operatorId,shift.getValue(),stationId,activityType);
             sessions.setItems(FXCollections.observableArrayList(report.getSessions()));
             sales.setItems(FXCollections.observableArrayList(report.getSales()));
             activity.setItems(FXCollections.observableArrayList(report.getActivities()));

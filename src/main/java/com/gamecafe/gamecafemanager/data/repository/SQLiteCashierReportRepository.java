@@ -38,7 +38,9 @@ public final class SQLiteCashierReportRepository implements CashierReportReposit
                     + "COALESCE(starter.username,'Unassigned') starter FROM sessions s "
                     + "LEFT JOIN users u ON u.id=s.completed_by_user_id "
                     + "LEFT JOIN users starter ON starter.id=s.started_by_user_id "
-                    + "WHERE s.status='COMPLETED' AND s.end_time>=? AND s.end_time<? "
+                    + "WHERE s.status='COMPLETED' "
+                    + "AND " + SQLiteTimestampOrder.expression("s.end_time") + ">=? "
+                    + "AND " + SQLiteTimestampOrder.expression("s.end_time") + "<? "
                     + "AND (? IS NULL OR s.completed_by_user_id=?) "
                     + "AND (? IS NULL OR s.completed_by_shift_id=?) "
                     + "AND (? IS NULL OR s.station_id=?) ORDER BY s.end_time DESC";
@@ -107,7 +109,8 @@ public final class SQLiteCashierReportRepository implements CashierReportReposit
             }
             String salesSql = "SELECT p.*, COALESCE(u.username,'Unassigned') cashier "
                     + "FROM product_sales p LEFT JOIN users u ON u.id=p.sold_by_user_id "
-                    + "WHERE p.sold_at>=? AND p.sold_at<? "
+                    + "WHERE " + SQLiteTimestampOrder.expression("p.sold_at") + ">=? "
+                    + "AND " + SQLiteTimestampOrder.expression("p.sold_at") + "<? "
                     + "AND (? IS NULL OR p.sold_by_user_id=?) "
                     + "AND (? IS NULL OR p.sold_by_shift_id=?) ORDER BY p.sold_at DESC";
             try (PreparedStatement query = connection.prepareStatement(salesSql)) {
@@ -139,16 +142,24 @@ public final class SQLiteCashierReportRepository implements CashierReportReposit
                     }
                 }
             }
-            String activitySql="SELECT * FROM cashier_activity WHERE event_time>=? "
-                    + "AND event_time<? AND (? IS NULL OR user_id=?) "
+            String activitySql="SELECT * FROM cashier_activity WHERE "
+                    + (shiftId==null ? SQLiteTimestampOrder.expression("event_time")
+                            + ">=? AND " + SQLiteTimestampOrder.expression("event_time")
+                            + "<? AND " : "")
+                    + "(? IS NULL OR user_id=?) "
                     + "AND (? IS NULL OR shift_id=?) "
                     + "AND (? IS NULL OR operation=?) ORDER BY event_time DESC,id DESC";
             try(PreparedStatement query=connection.prepareStatement(activitySql)) {
-                bind(query,from,until,cashierId,shiftId);
+                int offset;
+                if(shiftId==null) {
+                    bind(query,from,until,cashierId,shiftId); offset=7;
+                } else {
+                    bindId(query,1,cashierId); bindId(query,3,shiftId); offset=5;
+                }
                 if(operation==null) {
-                    query.setNull(7,java.sql.Types.VARCHAR);
-                    query.setNull(8,java.sql.Types.VARCHAR);
-                } else { query.setString(7,operation); query.setString(8,operation); }
+                    query.setNull(offset,java.sql.Types.VARCHAR);
+                    query.setNull(offset+1,java.sql.Types.VARCHAR);
+                } else { query.setString(offset,operation); query.setString(offset+1,operation); }
                 try(ResultSet row=query.executeQuery()) {
                     while(row.next()) {
                         activities.add(new CashierReport.Row(row.getLong("id"),
@@ -167,12 +178,15 @@ public final class SQLiteCashierReportRepository implements CashierReportReposit
                     }
                 }
             }
-            String shiftsSql="SELECT * FROM cashier_shifts WHERE start_time<? "
-                    + "AND COALESCE(end_time,'9999')>=? "
+            String shiftsSql="SELECT * FROM cashier_shifts "
+                    + "WHERE " + SQLiteTimestampOrder.expression("start_time") + "<? "
+                    + "AND (end_time IS NULL OR "
+                    + SQLiteTimestampOrder.expression("end_time") + ">=?) "
                     + "AND (? IS NULL OR cashier_id=?) AND (? IS NULL OR id=?) "
                     + "ORDER BY start_time DESC";
             try(PreparedStatement query=connection.prepareStatement(shiftsSql)) {
-                query.setString(1,until.toString()); query.setString(2,from.toString());
+                query.setString(1,SQLiteTimestampOrder.key(until));
+                query.setString(2,SQLiteTimestampOrder.key(from));
                 bindId(query,3,cashierId); bindId(query,5,shiftId);
                 try(ResultSet row=query.executeQuery()) {
                     while(row.next()) {
@@ -207,7 +221,8 @@ public final class SQLiteCashierReportRepository implements CashierReportReposit
 
     private void bind(PreparedStatement query,Instant from,Instant until,
             Long cashier,Long shift) throws SQLException {
-        query.setString(1,from.toString()); query.setString(2,until.toString());
+        query.setString(1,SQLiteTimestampOrder.key(from));
+        query.setString(2,SQLiteTimestampOrder.key(until));
         bindId(query,3,cashier); bindId(query,5,shift);
     }
     private void bindId(PreparedStatement query,int index,Long id) throws SQLException {

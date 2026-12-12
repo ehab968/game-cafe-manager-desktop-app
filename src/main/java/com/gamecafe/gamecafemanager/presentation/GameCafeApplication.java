@@ -25,6 +25,7 @@ import com.gamecafe.gamecafemanager.domain.repository.SettingsRepository;
 import com.gamecafe.gamecafemanager.domain.repository.StationRepository;
 import com.gamecafe.gamecafemanager.domain.repository.UserRepository;
 import com.gamecafe.gamecafemanager.domain.service.AuthenticationService;
+import com.gamecafe.gamecafemanager.domain.service.BusinessDayService;
 import com.gamecafe.gamecafemanager.domain.service.ApplicationSettingsService;
 import com.gamecafe.gamecafemanager.domain.service.ApplicationSettingsValidator;
 import com.gamecafe.gamecafemanager.domain.service.AuthorizationService;
@@ -126,6 +127,7 @@ public class GameCafeApplication extends Application {
     private InvoiceService invoiceService;
     private ReceiptPrintingService receiptPrintingService;
     private Clock clock;
+    private BusinessDayService businessDayService;
     private MainController mainController;
 
     @Override
@@ -164,10 +166,13 @@ public class GameCafeApplication extends Application {
         productRepository = new SQLiteProductRepository(database);
         productSaleRepository = new SQLiteProductSaleRepository(database);
         reportRepository = new SQLiteReportRepository(database);
-        settingsRepository = new SQLiteSettingsRepository(database);
+        clock = Clock.systemUTC();
+        settingsRepository = new SQLiteSettingsRepository(database,clock);
         userRepository = new SQLiteUserRepository(database);
         passwordHasher = new Pbkdf2PasswordHasher();
-        clock = Clock.systemUTC();
+        businessDayService=new BusinessDayService(
+                (com.gamecafe.gamecafemanager.domain.repository.BusinessDayRuleRepository)
+                        settingsRepository,clock);
         authenticationService = new AuthenticationService(userRepository, passwordHasher,
                 new SQLiteShiftRepository(database), clock);
         ((SQLiteSessionRepository) sessionRepository).setActorSupplier(
@@ -263,9 +268,10 @@ public class GameCafeApplication extends Application {
                         reportRepository,
                         authorizationService,
                         clock,
-                        ZoneId.systemDefault()),
+                        BusinessDayService.ZONE,businessDayService),
                 new GetCashierReportUseCase(
-                        new SQLiteCashierReportRepository(database), authorizationService),
+                        new SQLiteCashierReportRepository(database), authorizationService,
+                        businessDayService),
                 new GetSettingsUseCase(settingsService, authorizationService),
                 new UpdateSettingsUseCase(
                         settingsService, settingsValidator, authorizationService),

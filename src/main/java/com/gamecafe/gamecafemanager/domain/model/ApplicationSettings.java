@@ -1,6 +1,8 @@
 package com.gamecafe.gamecafemanager.domain.model;
 
 import java.util.Objects;
+import java.time.LocalTime;
+import com.gamecafe.gamecafemanager.domain.service.BusinessDayService;
 
 public final class ApplicationSettings {
 
@@ -14,6 +16,7 @@ public final class ApplicationSettings {
     private final Integer minimumSessionMinutes;
     private final Integer billingRoundingMinutes;
     private final ReceiptPrintSettings receiptPrintSettings;
+    private final LocalTime businessDayCutoff;
 
     public ApplicationSettings(
             String cafeName,
@@ -37,6 +40,14 @@ public final class ApplicationSettings {
             Integer minimumSessionMinutes,
             Integer billingRoundingMinutes,
             ReceiptPrintSettings receiptPrintSettings) {
+        this(cafeName,currencyDisplay,invoiceFooter,minimumSessionMinutes,
+                billingRoundingMinutes,receiptPrintSettings,BusinessDayService.DEFAULT_CUTOFF);
+    }
+
+    public ApplicationSettings(String cafeName, String currencyDisplay,
+            String invoiceFooter, Integer minimumSessionMinutes,
+            Integer billingRoundingMinutes, ReceiptPrintSettings receiptPrintSettings,
+            LocalTime businessDayCutoff) {
         this.cafeName = Objects.requireNonNull(cafeName, "cafeName");
         this.currencyDisplay = Objects.requireNonNull(currencyDisplay, "currencyDisplay");
         this.invoiceFooter = Objects.requireNonNull(invoiceFooter, "invoiceFooter");
@@ -44,6 +55,7 @@ public final class ApplicationSettings {
         this.billingRoundingMinutes = billingRoundingMinutes;
         this.receiptPrintSettings = Objects.requireNonNull(
                 receiptPrintSettings, "receiptPrintSettings");
+        this.businessDayCutoff=Objects.requireNonNull(businessDayCutoff,"businessDayCutoff");
     }
 
     public static ApplicationSettings defaults() {
@@ -79,4 +91,6 @@ public final class ApplicationSettings {
     public ReceiptPrintSettings getReceiptPrintSettings() {
         return receiptPrintSettings;
     }
+
+    public LocalTime getBusinessDayCutoff() { return businessDayCutoff; }
 }

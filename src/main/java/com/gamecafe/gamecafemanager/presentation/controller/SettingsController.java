@@ -9,6 +9,10 @@ import com.gamecafe.gamecafemanager.domain.usecase.settings.GetSettingsUseCase;
 import com.gamecafe.gamecafemanager.domain.usecase.settings.UpdateSettingsUseCase;
 import com.gamecafe.gamecafemanager.presentation.error.ApplicationErrorHandler;
 import java.util.Objects;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -17,6 +21,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
 public final class SettingsController {
+    private static final DateTimeFormatter CUTOFF_FORMAT=
+            DateTimeFormatter.ofPattern("hh:mm a",Locale.ENGLISH);
 
     private final GetSettingsUseCase getSettingsUseCase;
     private final UpdateSettingsUseCase updateSettingsUseCase;
@@ -29,6 +35,7 @@ public final class SettingsController {
     @FXML private TextArea invoiceFooterField;
     @FXML private TextField minimumDurationField;
     @FXML private TextField roundingMinutesField;
+    @FXML private TextField businessDayCutoffField;
     @FXML private ComboBox<String> printerField;
     @FXML private ComboBox<ReceiptPaperWidth> receiptWidthField;
     @FXML private CheckBox autoPrintField;
@@ -80,7 +87,8 @@ public final class SettingsController {
                                     receiptWidthField.getValue() == null
                                             ? ReceiptPaperWidth.MM_80
                                             : receiptWidthField.getValue(),
-                                    autoPrintField.isSelected())));
+                                    autoPrintField.isSelected()),
+                            parseCutoff(businessDayCutoffField.getText())));
             populate(saved);
             onSettingsChanged.run();
             showFeedback("Settings saved.", false);
@@ -129,6 +137,7 @@ public final class SettingsController {
         invoiceFooterField.setText(settings.getInvoiceFooter());
         minimumDurationField.setText(formatOptional(settings.getMinimumSessionMinutes()));
         roundingMinutesField.setText(formatOptional(settings.getBillingRoundingMinutes()));
+        businessDayCutoffField.setText(CUTOFF_FORMAT.format(settings.getBusinessDayCutoff()));
         ReceiptPrintSettings printSettings = settings.getReceiptPrintSettings();
         receiptWidthField.setValue(printSettings.getPaperWidth());
         autoPrintField.setSelected(printSettings.isAutoPrintAfterCheckout());
@@ -203,6 +212,16 @@ public final class SettingsController {
             return Integer.valueOf(normalized);
         } catch (NumberFormatException exception) {
             throw ValidationException.forField(field, label + " must be a whole number");
+        }
+    }
+
+    private LocalTime parseCutoff(String text) {
+        try {
+            return LocalTime.parse(text==null?"":text.trim().toUpperCase(Locale.ENGLISH),
+                    CUTOFF_FORMAT);
+        } catch(DateTimeParseException failure) {
+            throw ValidationException.forField("businessDayCutoff",
+                    "Business day cutoff must use a time such as 04:00 AM");
         }
     }
 
